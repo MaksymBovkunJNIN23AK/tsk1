@@ -1,0 +1,37 @@
+<div class="container">
+  <h1>Notes</h1>
+
+  <div class="card">
+    <input
+      type="text"
+      placeholder="Title"
+      [(ngModel)]="title"
+    />
+
+    <textarea
+      rows="5"
+      placeholder="Take a note..."
+      [(ngModel)]="text"
+    ></textarea>
+
+    <button (click)="addNote()">Add</button>
+  </div>
+
+  <h2 *ngIf="notes.length">Saved notes</h2>
+  <p class="muted" *ngIf="!notes.length">No notes yet. Add your first note </p>
+
+  <div class="grid">
+    <div class="note" *ngFor="let note of notes; trackBy: trackById">
+      <div class="note-header">
+        <strong>{{ note.title || 'Untitled' }}</strong>
+        <button class="delete" (click)="deleteNote(note.id)">Delete</button>
+      </div>
+
+      <div class="note-text">{{ note.text }}</div>
+
+      <div class="note-date">
+        {{ note.createdAt | date:'medium' }}
+      </div>
+    </div>
+  </div>
+</div>
