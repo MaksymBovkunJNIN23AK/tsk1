@@ -1,51 +1,50 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { Database, ref, push, set, update, remove, onValue } from '@angular/fire/database';
+import { Observable } from 'rxjs';
 import { Note } from '../models/note';
 
-const STORAGE_KEY = 'keep_notes_v1';
-
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class NotesService {
-  private notesSubject = new BehaviorSubject<Note[]>(this.load());
-  notes$ = this.notesSubject.asObservable();
+  constructor(private db: Database) {}
 
-  getSnapshot(): Note[] {
-    return this.notesSubject.value;
+  getNotes(): Observable<Note[]> {
+    return new Observable<Note[]>((subscriber) => {
+      const notesRef = ref(this.db, 'notes');
+
+      const unsub = onValue(notesRef, (snapshot) => {
+        const data = snapshot.val() || {};
+        const notes: Note[] = Object.keys(data).map((key) => ({
+          id: key,
+          ...data[key],
+        }));
+
+        notes.sort((a, b) => b.createdAt - a.createdAt);
+        subscriber.next(notes);
+      });
+
+      return () => unsub();
+    });
   }
 
-  add(title: string, text: string) {
-    const newNote: Note = {
-      id: crypto.randomUUID(),
+  async add(title: string, text: string) {
+    const notesRef = ref(this.db, 'notes');
+    const newNote = push(notesRef);
+
+    await set(newNote, {
       title: title.trim(),
       text: text.trim(),
-      createdAt: Date.now()
-    };
-
-    const updated = [newNote, ...this.getSnapshot()];
-    this.persist(updated);
+      createdAt: Date.now(),
+    });
   }
 
-  delete(id: string) {
-    const updated = this.getSnapshot().filter(n => n.id !== id);
-    this.persist(updated);
+  async edit(id: string, title: string, text: string) {
+    await update(ref(this.db, `notes/${id}`), {
+      title: title.trim(),
+      text: text.trim(),
+    });
   }
 
-  private persist(notes: Note[]) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-    this.notesSubject.next(notes);
-  }
-
-  private load(): Note[] {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw) as Note[];
-      if (!Array.isArray(parsed)) return [];
-      return parsed;
-    } catch {
-      return [];
-    }
+  async delete(id: string) {
+    await remove(ref(this.db, `notes/${id}`));
   }
 }

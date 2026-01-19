@@ -17,7 +17,8 @@ export class NotesComponent {
   notes: Note[] = [];
 
   constructor(private notesService: NotesService) {
-    this.notesService.notes$.subscribe(n => (this.notes = n));
+    this.notesService.getNotes().subscribe(n => (this.notes = n ?? []));
+
   }
 
   addNote() {
@@ -34,4 +35,27 @@ export class NotesComponent {
   trackById(_: number, note: Note) {
     return note.id;
   }
+
+  editingId: string | null = null;
+  editTitle = '';
+  editText = '';
+
+startEdit(note: Note) {
+  this.editingId = note.id;
+  this.editTitle = note.title;
+  this.editText = note.text;
+}
+
+cancelEdit() {
+  this.editingId = null;
+  this.editTitle = '';
+  this.editText = '';
+}
+
+async saveEdit(note: Note) {
+  if (!this.editingId) return;
+  await this.notesService.edit(note.id, this.editTitle, this.editText);
+  this.cancelEdit();
+}
+
 }

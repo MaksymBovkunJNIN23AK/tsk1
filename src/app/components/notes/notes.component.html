@@ -21,17 +21,68 @@
   <p class="muted" *ngIf="!notes.length">No notes yet. Add your first note </p>
 
   <div class="grid">
-    <div class="note" *ngFor="let note of notes; trackBy: trackById">
-      <div class="note-header">
-        <strong>{{ note.title || 'Untitled' }}</strong>
-        <button class="delete" (click)="deleteNote(note.id)">Delete</button>
-      </div>
+  <div class="note" *ngFor="let note of notes; trackBy: trackById">
 
-      <div class="note-text">{{ note.text }}</div>
+    <div class="note-header">
+      <!-- TITLE -->
+      <strong *ngIf="editingId !== note.id">
+        {{ note.title || 'Untitled' }}
+      </strong>
 
-      <div class="note-date">
-        {{ note.createdAt | date:'medium' }}
+      <input
+        *ngIf="editingId === note.id"
+        [(ngModel)]="editTitle"
+        placeholder="Title"
+      />
+
+      <!-- ACTION BUTTONS -->
+      <div class="actions">
+        <button
+          *ngIf="editingId !== note.id"
+          (click)="startEdit(note)"
+        >
+          Edit
+        </button>
+
+        <button
+          *ngIf="editingId === note.id"
+          (click)="saveEdit(note)"
+        >
+          Save
+        </button>
+
+        <button
+          *ngIf="editingId === note.id"
+          (click)="cancelEdit()"
+        >
+          Cancel
+        </button>
+
+        <button
+          class="delete"
+          (click)="deleteNote(note.id)"
+        >
+          Delete
+        </button>
       </div>
     </div>
+
+    <!-- TEXT -->
+    <div class="note-text" *ngIf="editingId !== note.id">
+      {{ note.text }}
+    </div>
+
+    <textarea
+      *ngIf="editingId === note.id"
+      rows="5"
+      [(ngModel)]="editText"
+      placeholder="Take a note..."
+    ></textarea>
+
+    <div class="note-date">
+      {{ note.createdAt | date:'medium' }}
+    </div>
+
   </div>
+</div>
 </div>
